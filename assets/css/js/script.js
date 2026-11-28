@@ -423,4 +423,288 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    // =========================================================================
+    // 9. HERO SECTION LIGHTNING ANIMATION EFFECT
+    // =========================================================================
+    function initHeroLightning() {
+        const canvas = document.getElementById("lightning-canvas");
+        const wrapper = document.getElementById("profile-card-wrapper");
+        if (!canvas || !wrapper) return;
+
+        // Respect user's motion preferences
+        const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+        if (motionQuery && motionQuery.matches) return;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        let width = 0;
+        let height = 0;
+        let dpr = 1;
+        const pad = 40; // padding around the profile card
+
+        function resizeCanvas() {
+            const rect = wrapper.getBoundingClientRect();
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = rect.width + pad * 2;
+            height = rect.height + pad * 2;
+
+            canvas.width = Math.round(width * dpr);
+            canvas.height = Math.round(height * dpr);
+            canvas.style.width = width + "px";
+            canvas.style.height = height + "px";
+
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(dpr, dpr);
+        }
+
+        resizeCanvas();
+        window.addEventListener("resize", resizeCanvas, { passive: true });
+
+        // Recursive lightning bolt generator (Midpoint displacement with fractal branching)
+        function generateBolt(x1, y1, x2, y2, displacement, minDisp, branches) {
+            function subdivide(p1, p2, disp) {
+                const dx = p2.x - p1.x;
+                const dy = p2.y - p1.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < 10 || disp < minDisp) {
+                    return [p1, p2];
+                }
+
+                const midX = (p1.x + p2.x) / 2;
+                const midY = (p1.y + p2.y) / 2;
+
+                // Perpendicular vector for realistic electric jitter
+                const normalX = -dy / dist;
+                const normalY = dx / dist;
+
+                const offset = (Math.random() - 0.5) * disp;
+                const mid = {
+                    x: midX + normalX * offset,
+                    y: midY + normalY * offset
+                };
+
+                // Organic branching (35% probability on prominent nodes)
+                if (branches && Math.random() < 0.38 && disp > 10) {
+                    const branchSign = Math.random() > 0.5 ? 1 : -1;
+                    const branchAngle = Math.atan2(dy, dx) + branchSign * (0.35 + Math.random() * 0.45);
+                    const branchLen = dist * (0.3 + Math.random() * 0.35);
+                    const bx = mid.x + Math.cos(branchAngle) * branchLen;
+                    const by = mid.y + Math.sin(branchAngle) * branchLen;
+
+                    branches.push(generateBolt(mid.x, mid.y, bx, by, disp * 0.5, 3, null));
+                }
+
+                const left = subdivide(p1, mid, disp * 0.55);
+                const right = subdivide(mid, p2, disp * 0.55);
+                return left.slice(0, -1).concat(right);
+            }
+
+            return {
+                main: subdivide({ x: x1, y: y1 }, { x: x2, y: y2 }, displacement),
+                branches: branches || []
+            };
+        }
+
+        // Draw lightning path with layered neon glow (cyan bloom + electric white core)
+        function renderPath(points, alpha, lineWidth) {
+            if (!points || points.length < 2) return;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+
+            // Layer 1: Outer electric blue / cyan glow bloom
+            ctx.strokeStyle = `rgba(0, 212, 255, ${0.75 * alpha})`;
+            ctx.lineWidth = lineWidth * 2.4;
+            ctx.shadowColor = "#00D4FF";
+            ctx.shadowBlur = 18;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.stroke();
+
+            // Layer 2: Inner hot-white core
+            ctx.strokeStyle = `rgba(255, 255, 255, ${0.95 * alpha})`;
+            ctx.lineWidth = lineWidth;
+            ctx.shadowColor = "#E0F7FF";
+            ctx.shadowBlur = 6;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawBolt(bolt, alpha) {
+            renderPath(bolt.main, alpha, 1.4);
+            if (bolt.branches) {
+                bolt.branches.forEach(b => {
+                    renderPath(b.main, alpha * 0.7, 0.9);
+                });
+            }
+        }
+
+        // Generate strategic strike anchor points along card frame & corners
+        function getStrikeAnchors() {
+            const cardW = width - pad * 2;
+            const cardH = height - pad * 2;
+            const cornerR = 28;
+
+            const corners = {
+                tl: { x: pad + cornerR, y: pad },
+                tr: { x: pad + cardW - cornerR, y: pad },
+                rt: { x: pad + cardW, y: pad + cornerR },
+                rb: { x: pad + cardW, y: pad + cardH - cornerR },
+                br: { x: pad + cardW - cornerR, y: pad + cardH },
+                bl: { x: pad + cornerR, y: pad + cardH },
+                lb: { x: pad, y: pad + cardH - cornerR },
+                lt: { x: pad, y: pad + cornerR }
+            };
+
+            const strikePatterns = [
+                // Top edge arc across upper frame
+                () => ({
+                    start: { x: corners.tl.x + Math.random() * 30, y: pad + Math.random() * 4 },
+                    end: { x: corners.tr.x - Math.random() * 40, y: pad + Math.random() * 6 },
+                    disp: 25
+                }),
+                // Top-Right corner outward discharge
+                () => ({
+                    start: { x: corners.tr.x - 30, y: pad },
+                    end: { x: pad + cardW + 15 + Math.random() * 18, y: pad - 15 - Math.random() * 15 },
+                    disp: 30
+                }),
+                // Right edge perimeter arc
+                () => ({
+                    start: { x: pad + cardW, y: corners.rt.y + Math.random() * 40 },
+                    end: { x: pad + cardW, y: corners.rb.y - Math.random() * 50 },
+                    disp: 28
+                }),
+                // Bottom-Right corner arc
+                () => ({
+                    start: { x: pad + cardW, y: corners.rb.y - 30 },
+                    end: { x: corners.br.x - 20, y: pad + cardH },
+                    disp: 25
+                }),
+                // Top-Left corner outward discharge
+                () => ({
+                    start: { x: corners.tl.x + 20, y: pad },
+                    end: { x: pad - 15 - Math.random() * 18, y: pad - 15 - Math.random() * 15 },
+                    disp: 30
+                }),
+                // Left edge perimeter arc
+                () => ({
+                    start: { x: pad, y: corners.lt.y + Math.random() * 50 },
+                    end: { x: pad, y: corners.lb.y - Math.random() * 50 },
+                    disp: 26
+                }),
+                // Bottom-Left corner discharge into space
+                () => ({
+                    start: { x: corners.bl.x + 30, y: pad + cardH },
+                    end: { x: pad - 15 - Math.random() * 15, y: pad + cardH + 15 + Math.random() * 12 },
+                    disp: 28
+                }),
+                // Top-left shoulder bridge arc
+                () => ({
+                    start: { x: pad - 6, y: corners.lt.y + 12 },
+                    end: { x: corners.tl.x + 65, y: pad - 6 },
+                    disp: 26
+                })
+            ];
+
+            const pattern = strikePatterns[Math.floor(Math.random() * strikePatterns.length)];
+            return pattern();
+        }
+
+        let isStriking = false;
+
+        function triggerStrike(isFollowUp) {
+            if (isStriking) return;
+            if (document.hidden) {
+                scheduleNextStrike();
+                return;
+            }
+
+            isStriking = true;
+
+            const anchor = getStrikeAnchors();
+            const branches = [];
+            let currentBolt = generateBolt(
+                anchor.start.x,
+                anchor.start.y,
+                anchor.end.x,
+                anchor.end.y,
+                anchor.disp,
+                4,
+                branches
+            );
+
+            // Activate screen glow and card illumination
+            wrapper.classList.add("lightning-active");
+
+            // Multi-flicker return strokes simulating authentic atmospheric lightning
+            const flickerFrames = [
+                { delay: 0, alpha: 1.0, regenerate: false },
+                { delay: 35, alpha: 0.15, regenerate: false },
+                { delay: 65, alpha: 0.9, regenerate: true },
+                { delay: 110, alpha: 0.2, regenerate: false },
+                { delay: 140, alpha: 0.55, regenerate: true },
+                { delay: 190, alpha: 0.0, regenerate: false }
+            ];
+
+            flickerFrames.forEach(frame => {
+                setTimeout(() => {
+                    ctx.clearRect(0, 0, width, height);
+
+                    if (frame.alpha > 0) {
+                        if (frame.regenerate) {
+                            const newBranches = [];
+                            currentBolt = generateBolt(
+                                anchor.start.x,
+                                anchor.start.y,
+                                anchor.end.x,
+                                anchor.end.y,
+                                anchor.disp * 0.85,
+                                4,
+                                newBranches
+                            );
+                        }
+                        drawBolt(currentBolt, frame.alpha);
+                    } else {
+                        // End of strike sequence
+                        wrapper.classList.remove("lightning-active");
+                        isStriking = false;
+
+                        // 26% probability of rapid secondary double strike
+                        if (!isFollowUp && Math.random() < 0.26) {
+                            setTimeout(() => {
+                                triggerStrike(true);
+                            }, 180 + Math.random() * 140);
+                        } else {
+                            scheduleNextStrike();
+                        }
+                    }
+                }, frame.delay);
+            });
+        }
+
+        function scheduleNextStrike() {
+            // Natural dynamic interval between 2.6s and 5.2s
+            const delay = Math.random() * 2600 + 2600;
+            setTimeout(() => {
+                triggerStrike(false);
+            }, delay);
+        }
+
+        // Trigger first strike shortly after page load
+        setTimeout(() => {
+            triggerStrike(false);
+        }, 1200);
+    }
+
+    // Initialize lightning animation
+    initHeroLightning();
+
 });

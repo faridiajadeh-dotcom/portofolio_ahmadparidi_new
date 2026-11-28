@@ -2707,3 +2707,56 @@ textarea.form-control {
         font-size: 12px;
     }
 }
+
+/* ==========================================================================
+   LIGHTNING ANIMATION EFFECT (HERO SECTION PROFILE)
+   ========================================================================== */
+.lightning-canvas {
+    position: absolute;
+    top: -40px;
+    left: -40px;
+    width: calc(100% + 80px);
+    height: calc(100% + 80px);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.lightning-flash-overlay {
+    position: absolute;
+    inset: -20px;
+    border-radius: var(--radius-xl);
+    background: radial-gradient(circle at center, rgba(0, 212, 255, 0.4) 0%, rgba(99, 91, 255, 0.22) 50%, transparent 75%);
+    filter: blur(28px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 0;
+    transition: opacity 0.08s ease;
+}
+
+.profile-card-wrapper.lightning-active .lightning-flash-overlay {
+    opacity: 1;
+}
+
+.profile-card-wrapper.lightning-active .profile-card {
+    border-color: rgba(0, 212, 255, 0.95);
+    box-shadow: 0 10px 35px -10px rgba(0, 0, 0, 0.6),
+                0 0 35px rgba(0, 212, 255, 0.55),
+                inset 0 0 20px rgba(0, 212, 255, 0.25);
+    transition: border-color 0.08s ease, box-shadow 0.08s ease;
+}
+
+.profile-card-wrapper.lightning-active .profile-glow-ring {
+    opacity: 1;
+    filter: blur(35px);
+    transform: scale(1.06);
+    background: radial-gradient(circle, rgba(0, 212, 255, 0.6) 0%, rgba(99, 91, 255, 0.4) 55%, transparent 80%);
+    transition: opacity 0.08s ease, transform 0.08s ease, filter 0.08s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lightning-canvas,
+    .lightning-flash-overlay {
+        display: none !important;
+    }
+}
+
