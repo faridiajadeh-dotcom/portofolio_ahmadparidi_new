@@ -258,6 +258,16 @@ document.addEventListener("DOMContentLoaded", function () {
             tech: ["HTML5", "CSS3", "PHP", "MySQL", "JavaScript"],
             github: "https://github.com/faridiajadeh-dotcom"
         },
+
+        sipadu: {
+            title: "🏛️ SIPADU Kecamatan",
+            category: "Web Application",
+            image: "assets/css/images/sipadu.png",
+            desc: "Sistem Pelayanan Administrasi Terpadu berbasis web yang dikembangkan untuk membantu digitalisasi pelayanan administrasi kecamatan. Aplikasi ini menggunakan pendekatan Object-Oriented Programming (OOP) dengan Django sebagai framework backend dan PostgreSQL sebagai database.",
+            tech: ["Python", "Django", "PostgreSQL", "OOP"],
+            github: "https://github.com/faridiajadeh-dotcom"
+        },
+
         gesture: {
             title: "🤖 Hand Gesture Recognition",
             category: "Computer Vision & AI",
